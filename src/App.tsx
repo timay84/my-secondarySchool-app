@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import {
   Sparkles,
   TreePine,
@@ -22,11 +22,56 @@ import {
   CheckCircle2
 } from 'lucide-react';
 
+interface AnimatedIllustrationProps {
+  type: string;
+  size?: 'md' | 'lg';
+}
+
+interface GrowthItem {
+  id: string;
+  title: string;
+  art: string;
+  explanation: string;
+  example?: string;
+  highlightQuote?: string;
+  subtitle?: string;
+  badge?: string;
+}
+
+interface BranchGroup {
+  id: string;
+  title: string;
+  subtitle: string;
+  items: GrowthItem[];
+}
+
+interface BranchConfig {
+  id: string;
+  title: string;
+  tagline: string;
+  color: string;
+  bgLight: string;
+  borderCol: string;
+  textCol: string;
+  badgeCol: string;
+  icon: typeof BookOpen;
+  highlightNote?: string;
+  hasActivityLink?: boolean;
+  groups: BranchGroup[];
+}
+
+interface StoryModalState {
+  items: GrowthItem[];
+  index: number;
+  categoryTitle: string;
+  accentColor: string;
+}
+
 /**
  * 內建繪本風動態 SVG 插畫工廠
  * 完全純程式碼向量動畫，離線或投影 100% 清晰流暢，不依賴外部圖片
  */
-const AnimatedIllustration = ({ type, size = 'md' }) => {
+const AnimatedIllustration = ({ type, size = 'md' }: AnimatedIllustrationProps) => {
   const dim = size === 'lg' ? 'w-44 h-44' : 'w-24 h-24';
 
   const renderArtwork = () => {
@@ -86,7 +131,18 @@ const AnimatedIllustration = ({ type, size = 'md' }) => {
             <circle cx="60" cy="60" r="52" fill="#DCFCE7" />
             <circle cx="60" cy="54" r="24" fill="#38BDF8" />
             <path d="M46 44 Q56 38 64 48 T76 56 Q68 68 54 64 T44 50 Z" fill="#4ADE80" />
-            <ellipse cx="60" cy="54" rx="34" ry="12" fill="none" stroke="#F59E0B" strokeWidth="3" strokeDasharray="6 4" className="animate-spin" style={{ transformOrigin: '60px 54px', animationDuration: '12s' }} />
+            <ellipse
+              cx="60"
+              cy="54"
+              rx="34"
+              ry="12"
+              fill="none"
+              stroke="#F59E0B"
+              strokeWidth="3"
+              strokeDasharray="6 4"
+              className="animate-spin"
+              style={{ transformOrigin: '60px 54px', animationDuration: '12s' }}
+            />
             <circle cx="42" cy="88" r="7" fill="#F472B6" />
             <circle cx="60" cy="88" r="7" fill="#FBBF24" />
             <circle cx="78" cy="88" r="7" fill="#60A5FA" />
@@ -646,7 +702,7 @@ const AnimatedIllustration = ({ type, size = 'md' }) => {
 /**
  * 完整互動資料樹狀架構
  */
-const STAKEHOLDERS = [
+const STAKEHOLDERS: GrowthItem[] = [
   {
     id: 'school',
     title: '學校',
@@ -689,7 +745,7 @@ const STAKEHOLDERS = [
   }
 ];
 
-const GROWTH_ACTIVITIES = [
+const GROWTH_ACTIVITIES: GrowthItem[] = [
   {
     id: 'act-eca',
     title: '聯課活動（ECA）',
@@ -740,7 +796,7 @@ const GROWTH_ACTIVITIES = [
   }
 ];
 
-const BRANCHES = [
+const BRANCHES: BranchConfig[] = [
   {
     id: 'academics',
     title: '學術',
@@ -1384,15 +1440,15 @@ const ALL_DISCOVERABLE_IDS = [
 
 export default function App() {
   // 視圖狀態：'tree'（主畫面大樹）或 branchId（進入某一大枝的探索面板）
-  const [activeBranchId, setActiveBranchId] = useState(null);
+  const [activeBranchId, setActiveBranchId] = useState<string | null>(null);
   // 當前選中的分組 Tab（針對有多個分組的主枝，或顯示全部）
-  const [activeGroupId, setActiveGroupId] = useState('all');
-  // 繪本故事詳解彈窗狀態：{ items: Array, index: number, categoryTitle: string, accentColor: string }
-  const [storyModal, setStoryModal] = useState(null);
+  const [activeGroupId, setActiveGroupId] = useState<string>('all');
+  // 繪本故事詳解彈窗狀態
+  const [storyModal, setStoryModal] = useState<StoryModalState | null>(null);
   // 實戰舞台活動總覽彈窗
   const [showActivitiesModal, setShowActivitiesModal] = useState(false);
   // 已探索過的詞彙 ID 集合（點亮小星星）
-  const [exploredIds, setExploredIds] = useState(() => new Set());
+  const [exploredIds, setExploredIds] = useState<Set<string>>(() => new Set());
   // 簡報大字模式（適合台上投影演示）
   const [largeTextMode, setLargeTextMode] = useState(false);
   // 樹根養分流動高亮狀態
@@ -1404,7 +1460,7 @@ export default function App() {
   );
 
   // 標記為已探索
-  const markExplored = (id) => {
+  const markExplored = (id: string) => {
     setExploredIds((prev) => {
       if (prev.has(id)) return prev;
       const next = new Set(prev);
@@ -1414,14 +1470,19 @@ export default function App() {
   };
 
   // 開啟故事詳解彈窗
-  const openStory = (items, index, categoryTitle, accentColor = 'from-amber-400 to-orange-400') => {
+  const openStory = (
+    items: GrowthItem[],
+    index: number,
+    categoryTitle: string,
+    accentColor = 'from-amber-400 to-orange-400'
+  ) => {
     const target = items[index];
     if (target) markExplored(target.id);
     setStoryModal({ items, index, categoryTitle, accentColor });
   };
 
   // 切換上一個 / 下一個詞彙
-  const navigateStory = (delta) => {
+  const navigateStory = (delta: number) => {
     if (!storyModal) return;
     const nextIdx = (storyModal.index + delta + storyModal.items.length) % storyModal.items.length;
     const target = storyModal.items[nextIdx];
@@ -1431,7 +1492,7 @@ export default function App() {
 
   // 鍵盤左右鍵支援翻頁、ESC 關閉彈窗
   useEffect(() => {
-    const handleKeyDown = (e) => {
+    const handleKeyDown = (e: KeyboardEvent) => {
       if (storyModal) {
         if (e.key === 'ArrowRight') navigateStory(1);
         if (e.key === 'ArrowLeft') navigateStory(-1);
@@ -1445,7 +1506,7 @@ export default function App() {
   });
 
   // 進入某個主枝
-  const handleSelectBranch = (branchId) => {
+  const handleSelectBranch = (branchId: string) => {
     setActiveBranchId(branchId);
     setActiveGroupId('all');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1459,14 +1520,14 @@ export default function App() {
   };
 
   // 點擊樹根持份者
-  const handleSelectStakeholder = (index) => {
+  const handleSelectStakeholder = (index: number) => {
     setNutrientPulse(true);
     setTimeout(() => setNutrientPulse(false), 2200);
     openStory(STAKEHOLDERS, index, '🌱 樹根的守護力量：四大持份者', 'from-amber-500 to-yellow-600');
   };
 
   // 計算單一主枝的探索進度
-  const getBranchProgress = (branch) => {
+  const getBranchProgress = (branch: BranchConfig) => {
     const ids = branch.groups.flatMap((g) => g.items.map((i) => i.id));
     const done = ids.filter((id) => exploredIds.has(id)).length;
     return { done, total: ids.length };
@@ -1738,13 +1799,13 @@ export default function App() {
                   {/* 桌面版：精準分佈在樹冠七個位置的繪本雲朵果實按鈕 */}
                   <div className="hidden lg:block">
                     {[
-                      { branch: BRANCHES[0], pos: 'top-[13%] left-[21%]' }, // 學術
-                      { branch: BRANCHES[1], pos: 'top-[6%] left-[44%]' },  // 視野
-                      { branch: BRANCHES[2], pos: 'top-[13%] right-[20%]' }, // 才藝
-                      { branch: BRANCHES[3], pos: 'top-[32%] left-[11%]' }, // 能力
-                      { branch: BRANCHES[4], pos: 'top-[30%] left-[37%]' }, // 品格
-                      { branch: BRANCHES[5], pos: 'top-[32%] right-[11%]' }, // 友情
-                      { branch: BRANCHES[6], pos: 'top-[47%] left-[42%]' }  // 校園歸屬感
+                      { branch: BRANCHES[0], pos: 'top-[13%] left-[21%]' },
+                      { branch: BRANCHES[1], pos: 'top-[6%] left-[44%]' },
+                      { branch: BRANCHES[2], pos: 'top-[13%] right-[20%]' },
+                      { branch: BRANCHES[3], pos: 'top-[32%] left-[11%]' },
+                      { branch: BRANCHES[4], pos: 'top-[30%] left-[37%]' },
+                      { branch: BRANCHES[5], pos: 'top-[32%] right-[11%]' },
+                      { branch: BRANCHES[6], pos: 'top-[47%] left-[42%]' }
                     ].map(({ branch, pos }) => {
                       const Icon = branch.icon;
                       const prog = getBranchProgress(branch);
@@ -1775,7 +1836,7 @@ export default function App() {
                     })}
                   </div>
 
-                  {/* 手機／平板響應式網格：確保任何螢幕都能輕鬆點擊七大樹枝 */}
+                  {/* 手機／平板響應式網格 */}
                   <div className="lg:hidden grid grid-cols-2 sm:grid-cols-3 gap-3 mt-2">
                     {BRANCHES.map((branch) => {
                       const Icon = branch.icon;
@@ -1836,7 +1897,7 @@ export default function App() {
               </div>
             </div>
 
-            {/* 底部七大樹枝快速導覽卡片總覽（方便台上講師按順序點選） */}
+            {/* 底部七大樹枝快速導覽卡片總覽 */}
             <section className="space-y-3">
               <div className="flex items-center justify-between px-1">
                 <h3 className="font-extrabold text-lg sm:text-xl text-slate-800 flex items-center gap-2">
@@ -1952,7 +2013,7 @@ export default function App() {
               )}
             </div>
 
-            {/* 第一層子分支切換標籤（當該主枝有 2 個以上子分支時，例如：學術 -> 學什麼 / 有哪些途徑；視野 -> 見識廣博 / 體驗豐富） */}
+            {/* 第一層子分支切換標籤 */}
             {activeBranch.groups.length > 1 && (
               <div className="bg-white/90 p-3 rounded-3xl border-2 border-slate-200 shadow-sm">
                 <p className="text-xs font-extrabold text-slate-500 uppercase tracking-wider px-2 mb-2">
@@ -1996,7 +2057,7 @@ export default function App() {
               </div>
             )}
 
-            {/* 末端詞彙卡片列表（每個卡片皆配備動態 SVG 小動畫 + 白話解釋 + 點擊放大繪本詳解） */}
+            {/* 末端詞彙卡片列表 */}
             <div className="space-y-8">
               {activeBranch.groups
                 .filter((g) => activeGroupId === 'all' || g.id === activeGroupId)
@@ -2059,7 +2120,7 @@ export default function App() {
                                 {item.title}
                               </h4>
 
-                              {/* 特別金句提醒（如時間管理、解決問題、溝通能力） */}
+                              {/* 特別金句提醒 */}
                               {item.highlightQuote && (
                                 <div className="mb-2.5 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-bold text-xs sm:text-sm leading-snug">
                                   {item.highlightQuote}
@@ -2083,7 +2144,7 @@ export default function App() {
                 ))}
             </div>
 
-            {/* 底部七大樹枝快速切換列（方便講者無縫切換到下一根樹枝） */}
+            {/* 底部七大樹枝快速切換列 */}
             <div className="pt-6 border-t-2 border-slate-200/80">
               <p className="text-xs font-extrabold text-slate-500 mb-3">
                 🌳 快速跳轉到其他樹枝：
@@ -2113,7 +2174,7 @@ export default function App() {
         )}
       </main>
 
-      {/* ================= 彈窗一：繪本故事詳解 Modal（放大動態 SVG + 白話詳解 + 上一個/下一個） ================= */}
+      {/* ================= 彈窗一：繪本故事詳解 Modal ================= */}
       {storyModal && (
         <div
           className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4"
@@ -2148,26 +2209,22 @@ export default function App() {
               const current = storyModal.items[storyModal.index];
               return (
                 <div className="p-6 sm:p-8 space-y-5 max-h-[80vh] overflow-y-auto">
-                  {/* 放大版專屬動態 SVG 插畫 */}
                   <div className="bg-gradient-to-b from-amber-50/80 to-sky-50/60 rounded-3xl p-4 border-2 border-amber-100">
                     <AnimatedIllustration type={current.art} size="lg" />
                   </div>
 
-                  {/* 詞彙標題 */}
                   <div className="text-center">
                     <h3 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
                       {current.title}
                     </h3>
                   </div>
 
-                  {/* 重點金句（若有） */}
                   {current.highlightQuote && (
                     <div className="p-4 rounded-2xl bg-amber-100/80 border-2 border-amber-300 text-amber-950 font-extrabold text-base sm:text-lg text-center">
                       {current.highlightQuote}
                     </div>
                   )}
 
-                  {/* 小六白話解釋 */}
                   <div className="bg-slate-50 rounded-2xl p-5 border border-slate-200 space-y-2">
                     <div className="text-xs font-extrabold uppercase tracking-wider text-emerald-700">
                       📖 這是什麼意思？
@@ -2177,7 +2234,6 @@ export default function App() {
                     </p>
                   </div>
 
-                  {/* 生活化小例子 */}
                   {current.example && (
                     <div className="bg-emerald-50/80 rounded-2xl p-5 border border-emerald-200 space-y-1.5">
                       <div className="text-xs font-extrabold uppercase tracking-wider text-emerald-800">
@@ -2192,7 +2248,7 @@ export default function App() {
               );
             })()}
 
-            {/* 底部翻頁控制列（非常方便台上投影逐一講解） */}
+            {/* 底部翻頁控制列 */}
             <div className="bg-slate-50 px-6 py-4 border-t border-slate-200 flex items-center justify-between gap-3">
               <button
                 onClick={() => navigateStory(-1)}
